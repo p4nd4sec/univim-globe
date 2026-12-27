@@ -1,11 +1,11 @@
 #import "UniVimInputController.h"
 #import <Carbon/Carbon.h> // kVK_Delete
-#include <fcntl.h>
-#include <unistd.h>
+#include <stdlib.h>
 #include "ime_session.h"
 #include "ime_config.h"
 #include "../vn_engine.h"
 #include "../input_source.h"
+#include "../daemon_lock.h"
 #include "ime_app_list.h"
 
 static struct ime_session g_session;
@@ -39,14 +39,9 @@ static struct ime_app_list g_compose_apps;
 static bool g_compose_apps_loaded = false;
 
 static bool daemon_running(void) {
-  NSString* path = [NSString stringWithFormat:@"/tmp/svim_%@.lock", NSUserName()];
-  int fd = open(path.fileSystemRepresentation, O_RDONLY);
-  if (fd == -1) return false;
-
-  struct flock probe = { .l_type = F_WRLCK, .l_whence = SEEK_SET, .l_start = 0, .l_len = 0 };
-  bool locked = fcntl(fd, F_GETLK, &probe) == 0 && probe.l_type != F_UNLCK;
-  close(fd);
-  return locked;
+  char path[1024];
+  if (!daemon_lock_path(getenv("HOME"), path, sizeof path)) return false;
+  return daemon_lock_is_held(path);
 }
 
 void univim_ime_reload_config(void) {
@@ -149,6 +144,13 @@ static NSString* string_from_utf8(const char* bytes, int len) {
   if (event.keyCode == kVK_Delete) {
     if (silent && g_session.composing_len == 0) {
       struct vn_engine_result r = vn_engine_process_backspace();
+      // A plain one-character deletion with nothing to re-insert is exactly
+      // what the key does natively, so let the client do it: some clients
+      // (Telegram) treat an empty insertText:replacementRange: as a no-op,
+      // and returning YES there swallowed the keystroke -- the character
+      // only went on the second press. The engine already dropped it from
+      // its word history, so native deletion keeps both sides in step.
+      if (r.insert_len == 0 && r.backspace_count == 1) return NO;
       return [self silentReplace:r client:sender sel:sel]; // NO = native delete
     }
     struct ime_output out = ime_session_backspace(&g_session);

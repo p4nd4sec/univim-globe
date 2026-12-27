@@ -12,10 +12,10 @@ CFLAGS = $(WARN_FLAGS) $(DEFINES) -g -Ilib -Ilib/libvim/proto -std=c99 -O2 #-fsa
 ODIR = bin
 SRC = src
 
-_OBJ = helpers.om helpers.o workspace.om event_tap.o ax.o buffer.o line.o env_vars.o vn_engine.o vn_input.o toast.om config_watcher.o codesign_selfheal.o input_source.o
+_OBJ = helpers.om helpers.o workspace.om event_tap.o ax.o buffer.o line.o env_vars.o vn_engine.o vn_input.o toast.om config_watcher.o codesign_selfheal.o input_source.o daemon_lock.o
 OBJ = $(patsubst %, $(ODIR)/%, $(_OBJ))
 
-.PHONY: all x86 arm64 universal sign lib clean app sign-app test-selfheal ime install-ime test-ime test-input-source
+.PHONY: all x86 arm64 universal sign lib clean app sign-app test-selfheal test-daemon-lock ime install-ime test-ime test-input-source
 
 all: $(ODIR)/univim
 
@@ -74,7 +74,7 @@ test-selfheal: | $(ODIR)
 	$(CC) -std=c99 -Wall -Werror -Isrc src/codesign_selfheal.c src/codesign_selfheal_test.c -o $(ODIR)/test-selfheal
 	$(ODIR)/test-selfheal
 
-IME_SRC = $(SRC)/ime/ime_session.c $(SRC)/ime/ime_config.c $(SRC)/ime/ime_app_list.c $(SRC)/vn_engine.c
+IME_SRC = $(SRC)/ime/ime_session.c $(SRC)/ime/ime_config.c $(SRC)/ime/ime_app_list.c $(SRC)/vn_engine.c $(SRC)/daemon_lock.c
 
 IME_APP = $(ODIR)/UniVimIME.app
 IME_INSTALL_DIR = $(HOME)/Library/Input Methods
@@ -114,6 +114,10 @@ install-ime: ime
 	"$(IME_INSTALL_DIR)/UniVimIME.app/Contents/MacOS/UniVimIME" --register
 	scripts/enable_input_source.sh
 	"$(IME_INSTALL_DIR)/UniVimIME.app/Contents/MacOS/UniVimIME" --select
+
+test-daemon-lock: | $(ODIR)
+	$(CC) $(WARN_FLAGS) -std=c99 -D_DARWIN_C_SOURCE -Isrc $(SRC)/daemon_lock.c $(SRC)/daemon_lock_test.c -o $(ODIR)/test-daemon-lock
+	$(ODIR)/test-daemon-lock
 
 test-input-source: | $(ODIR)
 	$(CC) $(WARN_FLAGS) -std=c99 -Isrc $(SRC)/input_source.c $(SRC)/input_source_test.c -o $(ODIR)/test-input-source -framework Carbon

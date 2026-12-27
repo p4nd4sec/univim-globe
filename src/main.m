@@ -6,19 +6,21 @@
 #include "vn_input.h"
 #include "config_watcher.h"
 #include "codesign_selfheal.h"
+#include "daemon_lock.h"
 
 void* g_workspace;
 
 static void acquire_lockfile(void) {
-  char *user = getenv("USER");
-  if (!user) printf("Error: User variable not set.\n"), exit(1);
-
-  char buffer[256];
-  snprintf(buffer, 256, "/tmp/svim_%s.lock" , user);
+  const char* home = getenv("HOME");
+  char buffer[1024];
+  if (!daemon_lock_prepare_dir(home) || !daemon_lock_path(home, buffer, sizeof buffer)) {
+    printf("Error: Could not resolve lock-file path (HOME unset?).\n");
+    exit(1);
+  }
 
   int handle = open(buffer, O_CREAT | O_WRONLY, 0600);
   if (handle == -1) {
-    printf("Error: Could not create lock-file.\n");
+    printf("Error: Could not create lock-file %s.\n", buffer);
     exit(1);
   }
 
@@ -31,7 +33,7 @@ static void acquire_lockfile(void) {
   };
 
   if (fcntl(handle, F_SETLK, &lockfd) == -1) {
-    printf("Error: Could not acquire lock-file.\nsvim already running?\n");
+    printf("Error: Could not acquire lock-file.\nunivim already running?\n");
     exit(1);
   }
 }
