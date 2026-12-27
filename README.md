@@ -4,9 +4,13 @@
   <img src="icons/icon_128x128.png" width="128" height="128" alt="UniVim icon">
 </p>
 
-UniVim is a fork of [FelixKratz/SketchyVim](https://github.com/FelixKratz/SketchyVim),
-extended with a system-wide Vietnamese Telex/VNI input method on top of the
-original vim-mode feature.
+This repository (`univim-globe`) is a fork of
+[flyznex/univim](https://github.com/flyznex/univim) by
+[Thuan Pham Tien (flyznex)](https://github.com/flyznex), who extended
+[FelixKratz/SketchyVim](https://github.com/FelixKratz/SketchyVim) with a
+system-wide Vietnamese Telex/VNI input method on top of the original
+vim-mode feature. This fork adds a native InputMethodKit input source
+(switchable with the Globe key) alongside the daemon.
 
 This small project turns accessible(!) input fields on macOS into full vim
 buffers. It should behave and feel like native vim, because, under the hood
@@ -231,7 +235,7 @@ manual command needed.
 
 ### Build from source
 ```bash
-git clone https://github.com/flyznex/univim.git univim
+git clone https://github.com/p4nd4sec/univim-globe.git univim
 cd univim
 make
 ```
@@ -264,6 +268,9 @@ Pull requests are welcome. If you improve the code for your own use, consider cr
 a pull request, such that everyone can enjoy those improvements.
 
 ## Credits
+* [Thuan Pham Tien (flyznex)](https://github.com/flyznex), author of
+  [univim](https://github.com/flyznex/univim), the project this repository
+  is forked from: SketchyVim plus the Vietnamese Telex/VNI input method.
 * [Felix Kratz](https://github.com/FelixKratz), original author of
   [SketchyVim](https://github.com/FelixKratz/SketchyVim), the project this
   fork is based on.
