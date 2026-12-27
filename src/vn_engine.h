@@ -22,3 +22,5 @@ bool vn_engine_load_macros(const char* path);
 struct vn_engine_result vn_engine_process_key(unsigned int ch, bool shift, bool capslock);
 struct vn_engine_result vn_engine_process_backspace(void);
 struct vn_engine_result vn_engine_restore_key_strokes(void);
+// True once the last key ended the current word (space, punctuation, ...).
+bool vn_engine_at_word_beginning(void);

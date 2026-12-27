@@ -15,7 +15,7 @@ SRC = src
 _OBJ = helpers.om helpers.o workspace.om event_tap.o ax.o buffer.o line.o env_vars.o vn_engine.o vn_input.o toast.om config_watcher.o codesign_selfheal.o input_source.o
 OBJ = $(patsubst %, $(ODIR)/%, $(_OBJ))
 
-.PHONY: all x86 arm64 universal sign lib clean app sign-app test-selfheal
+.PHONY: all x86 arm64 universal sign lib clean app sign-app test-selfheal ime install-ime test-ime test-input-source
 
 all: $(ODIR)/univim
 
@@ -74,7 +74,56 @@ test-selfheal: | $(ODIR)
 	$(CC) -std=c99 -Wall -Werror -Isrc src/codesign_selfheal.c src/codesign_selfheal_test.c -o $(ODIR)/test-selfheal
 	$(ODIR)/test-selfheal
 
-x86: CFLAGS = $(WARN_FLAGS) $(DEFINES) -g -Ilib -Ilib/libvim/proto -std=c99 -O2 -target x86_64-apple-macos12.0
+IME_SRC = $(SRC)/ime/ime_session.c $(SRC)/ime/ime_config.c $(SRC)/ime/ime_app_list.c $(SRC)/vn_engine.c
+
+IME_APP = $(ODIR)/UniVimIME.app
+IME_INSTALL_DIR = $(HOME)/Library/Input Methods
+
+# InputMethodKit front end: a real macOS input source ("UniVim" under
+# Vietnamese in System Settings > Keyboard > Input Sources), independent of
+# the event-tap daemon above -- no Accessibility permission, no vim mode.
+# Ad-hoc signed: enough for a locally installed input method.
+ime: | $(ODIR)
+	rm -rf $(IME_APP)
+	mkdir -p $(IME_APP)/Contents/MacOS $(IME_APP)/Contents/Resources
+	$(CC) $(WARN_FLAGS) -std=c99 -fobjc-arc -g -O2 -Ilib \
+		$(SRC)/ime/main.m $(SRC)/ime/UniVimInputController.m $(IME_SRC) \
+		-o $(IME_APP)/Contents/MacOS/UniVimIME \
+		lib/libunikey.a -lc++ -framework Cocoa -framework Carbon -framework InputMethodKit
+	cp $(SRC)/ime/Info.plist $(IME_APP)/Contents/Info.plist
+	plutil -replace CFBundleShortVersionString -string $(VERSION) $(IME_APP)/Contents/Info.plist
+	cp icons/uv.icns $(IME_APP)/Contents/Resources/uv.icns
+	cp icons/ime_uv.tiff $(IME_APP)/Contents/Resources/ime_uv.tiff
+	mkdir -p $(IME_APP)/Contents/Resources/en.lproj $(IME_APP)/Contents/Resources/vi.lproj
+	cp $(SRC)/ime/en.lproj/InfoPlist.strings $(IME_APP)/Contents/Resources/en.lproj/
+	cp $(SRC)/ime/vi.lproj/InfoPlist.strings $(IME_APP)/Contents/Resources/vi.lproj/
+	codesign --force --sign - $(IME_APP)
+
+# Replaces any running copy (macOS keeps the old server alive otherwise),
+# then registers it so it shows up in Input Sources without logging out.
+# Re-signed with the stable univim-cert identity (created on demand), like
+# sign-app: an ad-hoc signature changes every rebuild, and macOS 27 treats
+# each one as a brand-new unidentified input method.
+install-ime: ime
+	-pkill -x UniVimIME
+	mkdir -p "$(IME_INSTALL_DIR)"
+	rm -rf "$(IME_INSTALL_DIR)/UniVimIME.app"
+	cp -R $(IME_APP) "$(IME_INSTALL_DIR)/"
+	scripts/ensure_codesign_cert.sh univim-cert
+	codesign --force --sign univim-cert "$(IME_INSTALL_DIR)/UniVimIME.app"
+	"$(IME_INSTALL_DIR)/UniVimIME.app/Contents/MacOS/UniVimIME" --register
+	scripts/enable_input_source.sh
+	"$(IME_INSTALL_DIR)/UniVimIME.app/Contents/MacOS/UniVimIME" --select
+
+test-input-source: | $(ODIR)
+	$(CC) $(WARN_FLAGS) -std=c99 -Isrc $(SRC)/input_source.c $(SRC)/input_source_test.c -o $(ODIR)/test-input-source -framework Carbon
+	$(ODIR)/test-input-source
+
+test-ime: | $(ODIR)
+	$(CC) $(WARN_FLAGS) -std=c99 -g -Ilib $(IME_SRC) $(SRC)/ime/ime_session_test.c -o $(ODIR)/test-ime lib/libunikey.a -lc++
+	$(ODIR)/test-ime
+
+x86: CFLAGS =$(WARN_FLAGS) $(DEFINES) -g -Ilib -Ilib/libvim/proto -std=c99 -O2 -target x86_64-apple-macos12.0
 x86: $(ODIR)/univim
 	mv $(ODIR)/univim $(ODIR)/univim_x86
 	rm -rf $(ODIR)/*.o

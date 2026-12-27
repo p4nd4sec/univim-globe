@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleExecutable</key>
+	<string>UniVimIME</string>
+	<key>CFBundleIconFile</key>
+	<string>uv</string>
+	<key>CFBundleIdentifier</key>
+	<string>org.univim.inputmethod.UniVim</string>
+	<key>CFBundleName</key>
+	<string>UniVim</string>
+	<key>CFBundleDisplayName</key>
+	<string>UniVim</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>12.0</string>
+	<key>LSBackgroundOnly</key>
+	<true/>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>InputMethodConnectionName</key>
+	<string>org.univim.inputmethod.UniVim_Connection</string>
+	<key>InputMethodServerControllerClass</key>
+	<string>UniVimInputController</string>
+	<key>TISInputSourceID</key>
+	<string>org.univim.inputmethod.UniVim</string>
+	<key>TISIntendedLanguage</key>
+	<string>vi</string>
+	<key>TISIconIsTemplate</key>
+	<true/>
+	<key>TISIconLabels</key>
+	<dict>
+		<key>Primary</key>
+		<string>UV</string>
+	</dict>
+	<key>tsInputMethodIconFileKey</key>
+	<string>ime_uv.tiff</string>
+	<!-- One explicit input mode: TextInputMenuAgent builds the input menu /
+	     Globe switcher from the flattened input-mode list (verified via
+	     tsmFlattenedInputModeListKey in its binary), so a mode-less input
+	     method contributes zero rows and is invisible there even while
+	     enabled. Shaped after /System/Library/Input Methods/TamilIM. -->
+	<key>ComponentInputModeDict</key>
+	<dict>
+		<key>tsInputModeListKey</key>
+		<dict>
+			<key>org.univim.inputmethod.UniVim.VI</key>
+			<dict>
+				<key>TISInputSourceID</key>
+				<string>org.univim.inputmethod.UniVim.VI</string>
+				<key>TISIntendedLanguage</key>
+				<string>vi</string>
+				<key>TISIconLabels</key>
+				<dict>
+					<key>Primary</key>
+					<string>UV</string>
+				</dict>
+				<key>tsInputModeIsVisibleKey</key>
+				<true/>
+				<key>tsInputModePrimaryInScriptKey</key>
+				<true/>
+				<key>tsInputModeScriptKey</key>
+				<string>smUnicodeScript</string>
+				<key>tsInputModeMenuIconFileKey</key>
+				<string>ime_uv.tiff</string>
+				<key>tsInputModePaletteIconFileKey</key>
+				<string>ime_uv.tiff</string>
+			</dict>
+		</dict>
+		<key>tsVisibleInputModeOrderedArrayKey</key>
+		<array>
+			<string>org.univim.inputmethod.UniVim.VI</string>
+		</array>
+	</dict>
+	<key>tsInputMethodCharacterRepertoireKey</key>
+	<array>
+		<string>Latn</string>
+	</array>
+</dict>
+</plist>

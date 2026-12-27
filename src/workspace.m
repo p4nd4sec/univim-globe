@@ -29,9 +29,23 @@ void workspace_begin(void **context) {
                 name:(NSString*)kTISNotifySelectedKeyboardInputSourceChanged
                 object:nil];
 
+        // The IMK controller announces, per focused client, whether it is
+        // composing with marked text (daemon stands down) or passing keys
+        // through (terminals -- daemon composes). Keyed off actual input
+        // focus, unlike appSwitched: a Spotlight overlay never activates an
+        // app, but its text field does activate the controller.
+        [[NSDistributedNotificationCenter defaultCenter] addObserver:self
+                selector:@selector(imkCompose:)
+                name:@UNIVIM_IMK_COMPOSE_NOTIFICATION
+                object:nil];
+        [[NSDistributedNotificationCenter defaultCenter] addObserver:self
+                selector:@selector(imkPassthrough:)
+                name:@UNIVIM_IMK_PASSTHROUGH_NOTIFICATION
+                object:nil];
+
         // Compute once for whatever source is already active at startup, before
         // any switch notification arrives.
-        g_input_source_is_ime = input_source_is_composing_ime();
+        [self applyInputSource];
 
         // The notification above only fires on a *future* app switch -- the
         // app already frontmost when svim starts (e.g. right after a deploy
@@ -88,12 +102,41 @@ void workspace_begin(void **context) {
     ax_front_app_changed(&g_ax, pid);
 }
 
+// UniVim's own InputMethodKit source is a passthrough when this daemon runs
+// (src/ime/): selecting it means "Vietnamese on" and the daemon does the
+// typing via the event tap, so there's no underlined preedit to leak e.g. a
+// password typed into a terminal.
+- (void)applyInputSource {
+    enum input_source_kind kind = input_source_current();
+    bool is_univim = kind == INPUT_SOURCE_UNIVIM;
+    g_input_source_is_ime = kind == INPUT_SOURCE_IME;
+    vn_input_set_enabled(&g_vn_input,
+                         input_source_follow(g_vn_input.enabled, g_vn_input.on_univim_source, is_univim),
+                         false);
+    g_vn_input.on_univim_source = is_univim;
+    if (!is_univim) g_vn_input.imk_composing = false;
+}
+
+- (void)imkCompose:(NSNotification *)notification {
+    g_vn_input.imk_composing = true;
+    // The controller now owns the word being typed; drop any half-composed
+    // daemon-side state so it can't fire a stale correction later.
+    vn_engine_reset();
+    vn_debug_log("imkCompose: daemon standing down");
+}
+
+- (void)imkPassthrough:(NSNotification *)notification {
+    g_vn_input.imk_composing = false;
+    vn_debug_log("imkPassthrough: daemon composing");
+}
+
 - (void)inputSourceChanged:(NSNotification *)notification {
-    g_input_source_is_ime = input_source_is_composing_ime();
+    [self applyInputSource];
     // A source switch breaks word context; drop any half-composed Vietnamese
     // word so it doesn't leak across the switch (mirrors appSwitched's reset).
     vn_engine_reset();
-    vn_debug_log("inputSourceChanged: g_input_source_is_ime=%d", g_input_source_is_ime);
+    vn_debug_log("inputSourceChanged: g_input_source_is_ime=%d on_univim_source=%d enabled=%d",
+                 g_input_source_is_ime, g_vn_input.on_univim_source, g_vn_input.enabled);
 }
 
 @end

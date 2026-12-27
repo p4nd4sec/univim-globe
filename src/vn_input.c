@@ -33,6 +33,7 @@ enum vn_flow vn_input_route(struct vn_input* vn, bool is_vn_blacklisted,
                             uint32_t cursor_mode) {
   if (!vn->enabled || is_vn_blacklisted) return VN_FLOW_NONE;
   if (input_source_is_ime) return VN_FLOW_NONE; // a composing system IME owns the keystroke
+  if (vn->imk_composing) return VN_FLOW_NONE;   // our own IMK front end owns the focused client
   if (front_app_ignored) return VN_FLOW_SYNTHETIC;
   if (cursor_mode & INSERT) return VN_FLOW_VIM_BUFFER;
   return VN_FLOW_NONE;
@@ -211,6 +212,18 @@ static char* vn_config_load(struct vn_input* vn, bool is_reload) {
     char* key = line;
     char* value = eq + 1;
 
+    // The README's example config annotates values in place
+    // ("hotkey=off   # ..."), so strip inline comments and surrounding
+    // whitespace -- otherwise every annotated line fails to match and
+    // silently keeps its default.
+    char* hash = strchr(value, '#');
+    if (hash) *hash = '\0';
+    while (*value == ' ' || *value == '\t') value++;
+    char* end = value + strlen(value);
+    while (end > value && (end[-1] == ' ' || end[-1] == '\t')) *--end = '\0';
+    end = key + strlen(key);
+    while (end > key && (end[-1] == ' ' || end[-1] == '\t')) *--end = '\0';
+
     if (strcmp(key, "method") == 0) {
       if (strcmp(value, "vni") == 0) new_method = VN_METHOD_VNI;
       else if (strcmp(value, "telex") == 0) new_method = VN_METHOD_TELEX;
@@ -224,6 +237,15 @@ static char* vn_config_load(struct vn_input* vn, bool is_reload) {
         error_count++;
       }
     } else if (strcmp(key, "hotkey") == 0) {
+      // hotkey=off disables the toggle entirely: Vietnamese then follows the
+      // selected input source alone (Globe to UniVim = on, anything else =
+      // off) with no way to get the two out of sync.
+      if (strcmp(value, "off") == 0 || strcmp(value, "none") == 0) {
+        new_hotkey = 0;
+        new_hotkey_keycode = 0;
+        new_has_hotkey_keycode = false;
+        continue;
+      }
       int64_t keycode;
       bool has_keycode;
       bool hotkey_valid;
@@ -453,10 +475,15 @@ void vim_disable_toggle(struct vn_input* vn) {
 }
 
 void vn_input_toggle(struct vn_input* vn) {
-  vn->enabled = !vn->enabled;
+  vn_input_set_enabled(vn, !vn->enabled, true);
+}
+
+void vn_input_set_enabled(struct vn_input* vn, bool enabled, bool toast) {
+  if (vn->enabled == enabled) return;
+  vn->enabled = enabled;
   vn_engine_reset();
-  
-  toast_show(vn->enabled ? "VI" : "EN");
+
+  if (toast) toast_show(vn->enabled ? "VI" : "EN");
   statusbar_refresh(vn);
 
   struct env_vars env_vars;

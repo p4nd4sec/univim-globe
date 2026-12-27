@@ -30,6 +30,8 @@ struct vn_input {
   int64_t hotkey_keycode;   // meaningful only when has_hotkey_keycode is true
   bool has_hotkey_keycode;  // false = hotkey_mask is a modifier-only chord (unchanged behavior)
   bool vim_disabled;                 // session-only; true = vim buffer processing off (IME unaffected)
+  bool on_univim_source;             // UniVim's own input source is selected (see input_source.h)
+  bool imk_composing;                // IMK controller composes for the focused client (daemon stands down)
   CGEventFlags disable_hotkey_mask;  // 0 = no binding (feature inert)
   int64_t disable_hotkey_keycode;    // meaningful only when has_disable_hotkey_keycode is true
   bool has_disable_hotkey_keycode;   // false = disable_hotkey_mask is a modifier-only chord
@@ -54,6 +56,9 @@ enum vn_flow vn_input_route(struct vn_input* vn, bool is_vn_blacklisted,
 // Defined in vn_input.c; written by workspace.m on input-source-change notifications.
 extern bool g_input_source_is_ime;
 void vn_input_toggle(struct vn_input* vn);
+// Sets the Vietnamese on/off state; no-op when unchanged. `toast` is false for
+// input-source switches, where macOS already shows its own switch indicator.
+void vn_input_set_enabled(struct vn_input* vn, bool enabled, bool toast);
 void vn_input_reload_config(struct vn_input* vn);
 CGEventFlags parse_hotkey(const char* str, int64_t* out_keycode, bool* out_has_keycode, bool* valid);
 void vim_status_label(bool enabled, bool vim_disabled, char* out, size_t n);

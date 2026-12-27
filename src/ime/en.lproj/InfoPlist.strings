@@ -1,0 +1,6 @@
+/* Display names for the input method and its mode. The Globe switcher and
+   input menu look the mode's name up by its TISInputSourceID in the bundle's
+   InfoPlist.strings; without this entry they fall back to showing the raw id
+   ("org.univim.inputmethod.UniVim.VI"). */
+"org.univim.inputmethod.UniVim" = "UniVim";
+"org.univim.inputmethod.UniVim.VI" = "UniVim";

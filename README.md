@@ -75,6 +75,12 @@ or a single digit `0`-`9` -- e.g. `hotkey=control+space` or
 modifier alongside it (a bare `hotkey=space` would swallow every Space
 keystroke app-wide, so it's rejected as invalid instead).
 
+`hotkey=off` (or `none`) removes the toggle entirely: Vietnamese then
+follows the selected input source alone -- switching to the UniVim input
+source (Globe key) turns it on, switching away turns it off. Recommended
+once the IMK input source is installed, so there is no second on/off state
+to get out of sync with the keyboard switcher.
+
 `restore_trigger_key=` is disabled unless set (no default) — a single
 regular key (same table as `hotkey=`'s regular-key component: `space`,
 `a`-`z`, `0`-`9`), no modifier. `z` is the only recommended value: it's the
@@ -102,6 +108,27 @@ switch. Set `modern_style=0` to keep the old-style output you're used to.
 
 `~/.config/univim/vn_blacklist` excludes apps from Vietnamese input entirely
 (same one-app-or-bundle-id-per-line format as `blacklist` above).
+
+### As a native macOS input source (InputMethodKit)
+If you only need Vietnamese typing (no vim mode), UniVim also ships as a
+real InputMethodKit input method that you pick from the system's input menu,
+like any other keyboard:
+```
+make install-ime
+```
+This builds `UniVimIME.app`, copies it to `~/Library/Input Methods/` and
+registers it. Then open **System Settings > Keyboard > Input Sources > Edit
+> +**, choose **Vietnamese > UniVim**, and switch to it with the menu bar
+input menu, `control+space` or the Globe key.
+
+Unlike the daemon it needs no Accessibility permission: the word being typed
+is shown as underlined marked text and handed to the app once it's finished
+(space, punctuation, Return, a click, ...). It reads `method=` and
+`modern_style=` from `~/.config/univim/vn_config` plus `~/.config/univim/vn_macros`,
+reloaded every time a text field gains focus. `hotkey=` and the blacklists
+don't apply -- the system input switcher replaces them. If the daemon is also
+running, it detects UniVim as a composing input method and steps aside
+automatically (see below).
 
 ### Coexisting with other system IMEs
 If you also use a composing system input method (Korean, Japanese, Chinese,

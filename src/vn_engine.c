@@ -239,3 +239,7 @@ struct vn_engine_result vn_engine_restore_key_strokes(void) {
   };
   return result;
 }
+
+bool vn_engine_at_word_beginning(void) {
+  return UnikeyAtWordBeginning();
+}
